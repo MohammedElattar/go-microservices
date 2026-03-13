@@ -9,18 +9,24 @@ import (
 
 	model "movieexample.com/metadata/pkg"
 	"movieexample.com/movie/internal/gateway"
+	discovery "movieexample.com/pkg/dicovery"
 )
 
 type Gateway struct {
-	addr string
+	registry discovery.Registery
 }
 
-func New(addr string) *Gateway {
-	return &Gateway{addr}
+func New(registry discovery.Registery) *Gateway {
+	return &Gateway{registry: registry}
 }
 
 func (g *Gateway) Get(ctx context.Context, id string) (*model.Metadata, error) {
-	req, err := http.NewRequest(http.MethodGet, g.addr+"/metadata", nil)
+	url, err := g.registry.RandomServiceAddress(ctx, "metadata")
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, url+"/metadata", nil)
 	if err != nil {
 		return nil, err
 	}

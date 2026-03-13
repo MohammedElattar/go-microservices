@@ -8,23 +8,29 @@ import (
 	"net/http"
 
 	"movieexample.com/movie/internal/gateway"
+	discovery "movieexample.com/pkg/dicovery"
 	model "movieexample.com/rating/pkg"
 )
 
 // Gateway defines an HTTP gateway for a rating service.
 type Gateway struct {
-	addr string
+	registry discovery.Registery
 }
 
 // New creates a new HTTP gateway for a rating service.
-func New(addr string) *Gateway {
-	return &Gateway{addr}
+func New(registry discovery.Registery) *Gateway {
+	return &Gateway{registry: registry}
 }
 
 func (g *Gateway) GetAggregatedRating(ctx context.Context, recordID model.
 	RecordID, recordType model.RecordType,
 ) (float64, error) {
-	req, err := http.NewRequest(http.MethodGet, g.addr+"/rating", nil)
+	url, err := g.registry.RandomServiceAddress(ctx, "metadata")
+	if err != nil {
+		return 0, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, url+"/rating", nil)
 	if err != nil {
 		return 0, err
 	}
@@ -54,7 +60,12 @@ func (g *Gateway) GetAggregatedRating(ctx context.Context, recordID model.
 func (g *Gateway) PutRating(ctx context.Context, recordID model.RecordID,
 	recordType model.RecordType, rating *model.Rating,
 ) error {
-	req, err := http.NewRequest(http.MethodPut, g.addr+"/rating", nil)
+	url, err := g.registry.RandomServiceAddress(ctx, "rating")
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, url+"/rating", nil)
 	if err != nil {
 		return err
 	}

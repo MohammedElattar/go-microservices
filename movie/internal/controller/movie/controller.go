@@ -4,6 +4,7 @@ package movie
 import (
 	"context"
 	"errors"
+	"log"
 
 	metadataModel "movieexample.com/metadata/pkg"
 	"movieexample.com/movie/internal/gateway"
@@ -37,6 +38,7 @@ func New(metadataGateway metadataGateway, ratingGateway ratingGateway) *Controll
 func (ctrl *Controller) Get(ctx context.Context, id string) (*movieModel.MovieDetails, error) {
 	metadata, err := ctrl.metadataGateway.Get(ctx, id)
 
+	log.Println("Metadata is fount !", err)
 	if err != nil && errors.Is(err, gateway.ErrNotFound) {
 		return nil, ErrNotFound
 	} else if err != nil {
