@@ -2,7 +2,10 @@ module movieexample.com
 
 go 1.25.7
 
-require github.com/hashicorp/consul/api v1.33.4
+require (
+	github.com/hashicorp/consul/api v1.33.4
+	google.golang.org/protobuf v1.36.11
+)
 
 require (
 	github.com/armon/go-metrics v0.4.1 // indirect
