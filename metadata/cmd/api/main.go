@@ -5,11 +5,13 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"net/http"
+	"net"
 	"time"
 
+	"google.golang.org/grpc"
+	"movieexample.com/metadata/cmd/gen"
 	controller "movieexample.com/metadata/internal/controller/metadata"
-	httpPkg "movieexample.com/metadata/internal/handler/http"
+	grpcHandler "movieexample.com/metadata/internal/handler/grpc"
 	"movieexample.com/metadata/internal/repository/memory"
 	discovery "movieexample.com/pkg/dicovery"
 	"movieexample.com/pkg/dicovery/consul"
@@ -48,10 +50,17 @@ func main() {
 	defer registry.Deregister(ctx, instanceID, serviceName)
 	repo := memory.New()
 	ctrl := controller.New(repo)
-	h := httpPkg.New(ctrl)
-	http.Handle("/metadata", http.HandlerFunc(h.GetMetadata))
+	h := grpcHandler.New(ctrl)
+	lis, err := net.Listen("tcp", addr)
+	if err != nil {
+		log.Fatalf("failed to listen: %v", err)
+	}
 
-	if err := http.ListenAndServe(fmt.Sprintf(":%d", port), nil); err != nil {
+	srv := grpc.NewServer()
+
+	gen.RegisterMetadataServiceServer(srv, h)
+
+	if err := srv.Serve(lis); err != nil {
 		panic(err)
 	}
 }
