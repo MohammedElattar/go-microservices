@@ -5,13 +5,15 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"net/http"
+	"net"
 	"time"
 
+	"google.golang.org/grpc"
+	"movieexample.com/metadata/cmd/gen"
 	discovery "movieexample.com/pkg/dicovery"
 	"movieexample.com/pkg/dicovery/consul"
 	"movieexample.com/rating/internal/controller"
-	httpPkg "movieexample.com/rating/internal/handler/http"
+	grpcHandler "movieexample.com/rating/internal/handler/grpc"
 	"movieexample.com/rating/internal/repository/memory"
 )
 
@@ -48,10 +50,16 @@ func main() {
 	defer registry.Deregister(ctx, instanceID, serviceName)
 	repo := memory.New()
 	ctrl := controller.New(repo)
-	h := httpPkg.New(ctrl)
-	http.Handle("/rating", http.HandlerFunc(h.Handle))
+	h := grpcHandler.New(ctrl)
+	lis, err := net.Listen("tcp", addr)
+	if err != nil {
+		log.Fatal(err.Error())
+	}
 
-	if err := http.ListenAndServe(fmt.Sprintf(":%d", port), nil); err != nil {
+	srv := grpc.NewServer()
+	gen.RegisterRatingServiceServer(srv, h)
+
+	if err := srv.Serve(lis); err != nil {
 		panic(err)
 	}
 }
